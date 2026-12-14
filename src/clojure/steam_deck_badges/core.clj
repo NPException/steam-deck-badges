@@ -3,6 +3,7 @@
             [reitit.ring :as ring]
             [ring.middleware.params :as mw-params]
             [steam-deck-badges.badge :as badge]
+            [steam-deck-badges.basic-auth :as basic-auth]
             [steam-deck-badges.env :as env]
             [steam-deck-badges.llm-relay :as llm-relay])
   (:gen-class))
@@ -28,9 +29,10 @@
                                            :get        {:handler compatibility-badge}}]
      ["/connect-llm-server" {:name :route/connect-llm-server
                              :get  {:handler llm-relay/connect-llm-server}}]
-     ;; everything of the chat UI is relayed to the LLM server
-     ["/ai-chat" {:name :route/ai-chat :handler llm-relay/relay-request}]
-     ["/ai-chat/*path" {:name :route/ai-chat-path :handler llm-relay/relay-request}]]))
+     ;; everything of the chat UI is relayed to the LLM server, after logging in
+     ["/ai-chat" {:middleware [basic-auth/wrap-basic-auth]}
+      ["" {:name :route/ai-chat :handler llm-relay/relay-request}]
+      ["/*path" {:name :route/ai-chat-path :handler llm-relay/relay-request}]]]))
 
 (def ^:private ring-handler
   (ring/ring-handler
