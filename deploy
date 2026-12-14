@@ -1,20 +1,28 @@
 #!/bin/bash
 # Deployment steps
+# Stops at the first failing step, so that a failed build doesn't restart the old version.
+set -e
+
+JAR=target/uberjar/steam-deck-badges-0.1.0-SNAPSHOT-standalone.jar
+BUILT_COMMIT_FILE=target/built-commit
 
 echo "Pulling changes from GitHub"
-RESULT=$(git pull)
-GOOD="Already up to date."
+git pull
 
-if [ "$RESULT" != "$GOOD" ]
+# Builds whenever the jar isn't from the current commit, also after a previous build failed.
+COMMIT=$(git rev-parse HEAD)
+if [ ! -f "$JAR" ] || [ "$(cat "$BUILT_COMMIT_FILE" 2>/dev/null)" != "$COMMIT" ]
 then
     echo "Building uberjar"
     lein uberjar
+    echo "$COMMIT" > "$BUILT_COMMIT_FILE"
 fi
 
 echo "Killing existing screens"
-killall screen
+# fails if no screen is running, which is fine
+killall screen || true
 
 echo "Starting server"
-\cp target/uberjar/steam-deck-badges-0.1.0-SNAPSHOT-standalone.jar ~/steam-deck-badges.jar
+\cp "$JAR" ~/steam-deck-badges.jar
 cd ~
 screen -dm java -jar steam-deck-badges.jar port 8080
