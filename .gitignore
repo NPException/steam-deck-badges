@@ -9,3 +9,6 @@ pom.xml.asc
 /.nrepl-port
 /.idea/
 *.iml
+
+# local environment variables (secrets)
+.env
